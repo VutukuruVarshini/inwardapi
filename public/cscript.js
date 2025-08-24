@@ -90,6 +90,8 @@ async function editInward(id) {
     if (!res.ok) { alert('Inward not found'); return; }
     const inward = await res.json();
 
+
+
     // Fill form with ALL fields
     document.getElementById('gateinNumber').value = inward.gatein_number;
     document.getElementById('entryDate').value = inward.entry_date;
