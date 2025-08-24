@@ -1,22 +1,26 @@
+
+
+
 .logo { 
-  position: absolute;
+  position: absolute; /* stays at the top-left */
   top: 20px;
   left: 20px;
-  height: 40px; /* You can adjust the size */
+  height: 40px;
   width: auto;
   z-index: 1000;
 }
 
+/* Body should not center everything with flex (that caused overlapping) */
 body {
   font-family: Arial, sans-serif;
   margin: 0;
-  height: 100vh;
+  min-height: 100vh;
   background: linear-gradient(135deg, rgb(223, 238, 241));
-  display: flex;
-  justify-content: center;
-  align-items: center;
+  padding-top: 80px;   /* ✅ push everything down below logo */
+  box-sizing: border-box;
 }
 
+/* Small page (login etc.) */
 .page {
   background: white;
   padding: 40px;
@@ -24,31 +28,32 @@ body {
   box-shadow: 0 0 15px rgba(0,0,0,0.2);
   width: 100%;
   max-width: 400px;
+  margin: 20px auto;
 }
 
+/* Medium page */
 .page-large {
   background: white;
-  padding: 15px 30px;                /*below logo adjustment*/
-        margin-top: 130%;           /*     more gap from logo  increase number more gap from logo */
+  padding: 15px 30px;
   border-radius: 10px;
   box-shadow: 0 0 15px rgba(0,0,0,0.2);
-  width: 85%;        /* wider */
+  width: 85%;
   max-width: 1000px;
-  min-height: 40vh;  /* shorter than current 45vh */
+  min-height: 40vh;
+  margin: 20px auto;  /* ✅ replaces 130% margin */
 }
 
+/* Large inward form page */
 .page-larger {
   background: white;
   padding: 20px 30px;
-                            /*     margin-top: 390px; more gap from logo */
   border-radius: 10px;
   box-shadow: 0 0 15px rgba(0,0,0,0.2);
-  width: 85%;        /* wider */
+  width: 85%;
   max-width: 1000px;
-  min-height: 60vh;  /* taller */
+  min-height: 60vh;
+  margin: 30px auto;  /* ✅ replaces 165% margin */
 }
-
-
 
 /* Buttons inside the form */
 .page-larger button {
@@ -220,3 +225,65 @@ element.style {
 #inwardTable td {
   border: none !important;
 }
+.form-row {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.form-group {
+  flex: 1; /* each input takes equal width */
+  display: flex;
+  flex-direction: column;
+}
+
+.form-group input {
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+}
+.form-row {
+  display: flex;
+  gap: 15px;
+  margin-bottom: 15px;
+}
+
+.form-group {
+  flex: 1; /* each input takes equal width */
+  display: flex;
+  flex-direction: column;
+}
+
+.form-group input {
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid #ccc;
+} 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

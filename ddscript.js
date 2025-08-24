@@ -206,7 +206,34 @@ app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`)
 
 
 
-const express = require('express'); 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+const express = require('express');
 const bodyParser = require('body-parser');
 const cors = require('cors');
 const bcrypt = require('bcrypt');
@@ -220,13 +247,13 @@ const app = express();
 // Middleware
 app.use(cors());
 app.use(bodyParser.json());
-app.use(express.static('public')); // serve static files if needed
+app.use(express.static('public'));
 
-// JWT authentication middleware
+// JWT authentication
 function authenticate(req, res, next) {
   const authHeader = req.headers['authorization'] || (req.query.token && `Bearer ${req.query.token}`);
   if (!authHeader) return res.status(401).json({ message: 'No token' });
-  
+
   const token = authHeader.split(' ')[1];
   jwt.verify(token, process.env.JWT_SECRET, (err, user) => {
     if (err) return res.status(403).json({ message: 'Invalid token' });
@@ -239,8 +266,6 @@ function authenticate(req, res, next) {
 app.post('/register', async (req, res) => {
   try {
     const { name, email, mobile, password } = req.body;
-
-    // Validate fields
     if (!name?.trim() || !email?.trim() || !mobile?.trim() || !password?.trim()) {
       return res.json({ success: false, message: 'All fields are required' });
     }
@@ -286,12 +311,11 @@ app.get('/inward/list', authenticate, async (req, res) => {
   }
 });
 
-// GET NEXT GATEIN NUMBER AND CURRENT DATE
+// GET NEXT GATEIN NUMBER
 app.get('/inward/next', authenticate, async (req, res) => {
   try {
     const [rows] = await pool.query('SELECT MAX(gatein_number) AS maxnum FROM inwards');
     const nextNum = (rows[0].maxnum || 0) + 1;
-    
     const today = new Date().toISOString().split('T')[0];
     res.json({ gatein_number: nextNum, entry_date: today });
   } catch (err) {
@@ -303,12 +327,28 @@ app.get('/inward/next', authenticate, async (req, res) => {
 // SAVE NEW INWARD
 app.post('/inward/save', authenticate, async (req, res) => {
   try {
-    const { gatein_number, entry_date, vehicle_number, vehicle_in_time, supplier_name } = req.body;
+    const {
+      gatein_number, entry_date, vehicle_number, vehicle_in_time,
+      supplier_name, supplier_code, purchase_order, po_type,
+      invoice_number, invoice_date, entered_by, remarks
+    } = req.body;
+
     if (!gatein_number || !entry_date?.trim() || !vehicle_number?.trim() || !vehicle_in_time?.trim() || !supplier_name?.trim()) {
-      return res.status(400).json({ success: false, message: 'All fields are required' });
+      return res.status(400).json({ success: false, message: 'Required fields missing' });
     }
-    await pool.query('INSERT INTO inwards (gatein_number, entry_date, vehicle_number, vehicle_in_time, supplier_name) VALUES (?,?,?,?,?)',
-      [gatein_number, entry_date, vehicle_number, vehicle_in_time, supplier_name]);
+
+    await pool.query(`
+      INSERT INTO inwards 
+      (gatein_number, entry_date, vehicle_number, vehicle_in_time,
+       supplier_name, supplier_code, purchase_order, po_type,
+       invoice_number, invoice_date, entered_by, remarks)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+    `, [
+      gatein_number, entry_date, vehicle_number, vehicle_in_time,
+      supplier_name, supplier_code, purchase_order, po_type,
+      invoice_number, invoice_date, entered_by, remarks
+    ]);
+
     res.json({ success: true });
   } catch (err) {
     console.error('Save inward error:', err);
@@ -328,104 +368,103 @@ app.get('/inward/view/:id', authenticate, async (req, res) => {
   }
 });
 
+// UPDATE INWARD
 app.put('/inward/update/:id', authenticate, async (req, res) => {
   try {
     const { id } = req.params;
-    const { gatein_number, entry_date, vehicle_number, vehicle_in_time, supplier_name } = req.body;
+    const {
+      gatein_number, entry_date, vehicle_number, vehicle_in_time,
+      supplier_name, supplier_code, purchase_order, po_type,
+      invoice_number, invoice_date, entered_by, remarks
+    } = req.body;
 
-    // First, check if all fields are present
-    if (!gatein_number || !entry_date || !vehicle_number || !vehicle_in_time || !supplier_name) {
-      return res.status(400).json({ success: false, message: 'All fields are required' });
-    }
+    const [result] = await pool.query(`
+      UPDATE inwards SET 
+      gatein_number=?, entry_date=?, vehicle_number=?, vehicle_in_time=?, 
+      supplier_name=?, supplier_code=?, purchase_order=?, po_type=?,
+      invoice_number=?, invoice_date=?, entered_by=?, remarks=?
+      WHERE id=?
+    `, [
+      gatein_number, entry_date, vehicle_number, vehicle_in_time,
+      supplier_name, supplier_code, purchase_order, po_type,
+      invoice_number, invoice_date, entered_by, remarks, id
+    ]);
 
-    // Then, validate date format — must be YYYY-MM-DD
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(entry_date)) {
-      return res.status(400).json({ success: false, message: 'Invalid date format' });
-    }
+    if (result.affectedRows === 0) return res.status(404).json({ success: false, message: 'Inward record not found' });
 
-    // No timezone conversion — store exactly what frontend sends
-    const [result] = await pool.query(
-      'UPDATE inwards SET gatein_number=?, entry_date=?, vehicle_number=?, vehicle_in_time=?, supplier_name=? WHERE id=?',
-      [gatein_number, entry_date, vehicle_number, vehicle_in_time, supplier_name, id]
-    );
-
-    if (result.affectedRows === 0) {
-      return res.status(404).json({ success: false, message: 'Inward record not found' });
-    }
-
-    res.json({ success: true, message: 'Inward record updated successfully' });
+    res.json({ success: true, message: 'Inward updated successfully' });
   } catch (error) {
     console.error('Error updating inward:', error);
     res.status(500).json({ success: false, message: 'Server error' });
   }
 });
-
-
+// GENERATE PDF
 app.get('/inward/pdf/:id', authenticate, async (req, res) => {
-  const [rows] = await pool.query('SELECT * FROM inwards WHERE id=?', [req.params.id]);
-  if (!rows.length) return res.status(404).send('Not found');
-  const inward = rows[0];
+  try {
+    const [rows] = await pool.query('SELECT * FROM inwards WHERE id=?', [req.params.id]);
+    if (!rows.length) return res.status(404).send('Not found');
+    const inward = rows[0];
 
-  const doc = new pdf({
-    size: 'A4',
-    margin: 50
-  });
+    const doc = new pdf({ size: 'A4', margin: 50 });
 
-  res.setHeader('Content-Type', 'application/pdf');
-  res.setHeader('Content-Disposition', `attachment; filename=inward_${inward.gatein_number}.pdf`);
-  doc.pipe(res);
-  // Draw border around the whole page
-  const pageWidth = doc.page.width;
-  const pageHeight = doc.page.height;
-  const margin = 20;
-  doc.lineWidth(2);
-  doc.rect(margin, margin, pageWidth - 2 * margin, pageHeight - 2 * margin).stroke();
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename=inward_${inward.gatein_number}.pdf`);
+    doc.pipe(res);
 
-  // Add logo image
-  doc.image('./public/image.png', margin + 10, margin + 10, { width: 100 });
+    // Border
+    const pageWidth = doc.page.width;
+    const pageHeight = doc.page.height;
+    const margin = 20;
+    doc.lineWidth(2);
+    doc.rect(margin, margin, pageWidth - 2 * margin, pageHeight - 2 * margin).stroke();
 
-  // Add heading
-  doc.fontSize(22).font('Helvetica-Bold')
-    .text('GateIN Form', margin + 130, margin + 25, { align: 'left' });
+    // Logo
+    doc.image('./public/image.png', margin + 10, margin + 10, { width: 100 });
 
-  // Draw line **fully across the page, below image and heading**
-  const lineY = margin + 10 + 100 + 10; // margin + image height + padding
-  doc.moveTo(margin, lineY)
-    .lineTo(pageWidth - margin, lineY)
-    .strokeColor('#000000')
-    .lineWidth(1)
-    .stroke();
+    // Bold Headings
+    doc.fontSize(22).font('Helvetica-Bold')
+      .text('GateIN Form', margin + 130, margin + 25, { align: 'left' });
 
-  // Add "Inward List Information" title
-  doc.fontSize(16).font('Helvetica-Bold')
-    .text('Inward List Information', margin + 20, lineY + 20);
+    const lineY = margin + 10 + 100 + 10;
+    doc.moveTo(margin, lineY).lineTo(pageWidth - margin, lineY).strokeColor('#000').lineWidth(1).stroke();
 
-  // Add inward details, aligned nicely
-  const infoTop = lineY + 50;
-  const labelX = margin + 20;
-  const valueX = margin + 160;
-  const lineGap = 25;
+    doc.fontSize(16).font('Helvetica-Bold')
+      .text('Inward List Information', margin + 20, lineY + 20);
 
-  doc.fontSize(12).font('Helvetica');
+    // Info section (normal font)
+    const infoTop = lineY + 50;
+    const labelX = margin + 20;
+    const valueX = margin + 160;
+    const lineGap = 25;
 
-  doc.text('GateIn #:', labelX, infoTop);
-  doc.text(inward.gatein_number.toString(), valueX, infoTop);
+    doc.fontSize(12).font('Helvetica'); // normal font for all labels and values
 
-  doc.text('Date:', labelX, infoTop + lineGap);
-  doc.text(inward.entry_date, valueX, infoTop + lineGap);
+    const fields = [
+      ['GateIn #', inward.gatein_number],
+      ['Date', inward.entry_date],
+      ['Vehicle #', inward.vehicle_number],
+      ['Vehicle In Time', inward.vehicle_in_time],
+      ['Supplier', inward.supplier_name],
+      ['Supplier Code', inward.supplier_code],
+      ['Purchase Order', inward.purchase_order],
+      ['PO Type', inward.po_type],
+      ['Invoice #', inward.invoice_number],
+      ['Invoice Date', inward.invoice_date],
+      ['Entered By', inward.entered_by],
+      ['Remarks', inward.remarks]
+    ];
 
-  doc.text('Vehicle #:', labelX, infoTop + lineGap * 2);
-  doc.text(inward.vehicle_number, valueX, infoTop + lineGap * 2);
+    fields.forEach((f, i) => {
+      doc.text(f[0] + ':', labelX, infoTop + lineGap * i);
+      doc.text(f[1] || '-', valueX, infoTop + lineGap * i);
+    });
 
-  doc.text('Vehicle In Time:', labelX, infoTop + lineGap * 3);
-  doc.text(inward.vehicle_in_time, valueX, infoTop + lineGap * 3);
-
-  doc.text('Supplier:', labelX, infoTop + lineGap * 4);
-  doc.text(inward.supplier_name, valueX, infoTop + lineGap * 4);
-
-  doc.end();
+    doc.end();
+  } catch (err) {
+    console.error('Error generating PDF:', err);
+    res.status(500).send('Server error');
+  }
 });
-
 // Start server
 const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
