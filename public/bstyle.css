@@ -262,6 +262,33 @@ element.style {
 
 
 
+/* Filters styling */
+.filter-container {
+  margin: 15px 0;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.filter-container input,
+.filter-container button {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #ccc;
+}
+
+.filter-container button {
+  background: #007BFF;
+  color: white;
+  border: none;
+  cursor: pointer;
+}
+
+.filter-container button:hover {
+  background: #0056b3;
+}
+
+
 
 
 

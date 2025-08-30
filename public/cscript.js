@@ -183,9 +183,88 @@ window.addEventListener('DOMContentLoaded', () => {
 
 
 
+// Global cache for inwards
+let inwardData = [];
 
+// Override loadInwards to cache data
+async function loadInwards() {
+  if (!token) { showPage('loginPage'); return; }
+  try {
+    const res = await fetch('/inward/list', { headers: { Authorization: `Bearer ${token}` } });
+    if (res.status === 401 || res.status === 403) { alert('Session expired'); logout(); return; }
 
+    const data = await res.json();
+    inwardData = data;  // ✅ cache data
+    displayInwards(data);
+  } catch (err) { alert('Error loading inward list'); console.error(err); }
+}
 
+// Reusable display function
+function displayInwards(data) {
+  const tbody = document.querySelector('#inwardTable tbody');
+  const noDataMessage = document.getElementById("noDataMessage");
+
+  tbody.innerHTML = "";
+
+  if (data.length === 0) {
+    noDataMessage.style.display = "block";
+    noDataMessage.textContent = "No data found with given filters.";
+    return;
+  }
+
+  noDataMessage.style.display = "none";
+
+  data.forEach(row => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${row.gatein_number}</td>
+      <td>${row.supplier_name}</td>
+      <td>${row.entry_date}</td>
+      <td class="actions">
+        <button onclick="viewInward(${row.id})">View</button>
+        <a href="/inward/pdf/${row.id}?token=${token}" target="_blank">PDF</a>
+        <button onclick="editInward(${row.id})">Edit</button>
+      </td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+// Apply filters
+
+function applyFilters() {
+  const gateIn = document.getElementById("filterGateIn").value.trim();
+  const supplier = document.getElementById("filterSupplier").value.trim().toLowerCase();
+  const date = document.getElementById("filterDate").value;
+
+  const filtered = inwardData.filter(row => {
+    return (
+      (gateIn === "" || row.gatein_number.toString() === gateIn) &&
+      (supplier === "" || row.supplier_name.toLowerCase().includes(supplier)) &&
+      (date === "" || row.entry_date === date)
+    );
+  });
+
+  if (filtered.length === 0) {
+    let reason = [];
+    if (gateIn) reason.push(`GateIn number "${gateIn}"`);
+    if (supplier) reason.push(`supplier "${supplier}"`);
+    if (date) reason.push(`date "${date}"`);
+
+    const noDataMessage = document.getElementById("noDataMessage");
+    noDataMessage.style.display = "block";
+    noDataMessage.textContent = `No data found with ${reason.join(" and ")}.`;
+  }
+
+  displayInwards(filtered);
+} 
+
+// Reset filters
+function resetFilters() {
+  document.getElementById("filterGateIn").value = "";
+  document.getElementById("filterSupplier").value = "";
+  document.getElementById("filterDate").value = "";
+  displayInwards(inwardData);
+}
 
 
 

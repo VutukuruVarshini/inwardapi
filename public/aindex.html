@@ -60,6 +60,19 @@
       </span>
     </div>
 
+
+      <!-- 🔎 Filters -->
+  <div class="filter-container">
+    <input type="text" id="filterGateIn" placeholder="GateIn Number">
+    <input type="text" id="filterSupplier" placeholder="Supplier Name">
+    <input type="date" id="filterDate">
+    <button onclick="applyFilters()">Search</button>
+    <button onclick="resetFilters()">Reset</button>
+  </div>
+
+  <!-- No Data Message -->
+ <p id="noDataMessage" style="display:none; color:red; font-weight:bold;"></p>
+
     <table id="inwardTable">
       <thead>
         <tr>
