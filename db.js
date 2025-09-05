@@ -10,6 +10,7 @@ const pool = mysql.createPool({
 });
 
 module.exports = pool; 
+console.log("Using database:", `"${process.env.DB_NAME}"`);
 
 pool.getConnection()
   .then(conn => {

@@ -1,3 +1,4 @@
+
 -- Create database if not exists
 CREATE DATABASE IF NOT EXISTS inward_app;
 USE inward_app;
@@ -28,5 +29,29 @@ CREATE TABLE IF NOT EXISTS inwards (
   remarks TEXT
 );
 
+-- =========================
+-- Outwards Table
+-- =========================
+-- Drop old outwards
+DROP TABLE IF EXISTS outwards;
 
+CREATE TABLE outwards (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  outward_number INT NOT NULL UNIQUE,
+  outward_date DATE NOT NULL DEFAULT (CURDATE()),
+  outward_time VARCHAR(20) NOT NULL,
+  entered_by VARCHAR(100) NOT NULL,
+  remarks TEXT,
 
+  gatein_number INT NOT NULL,   -- link by PK id of inwards
+
+  supplier_name VARCHAR(100),
+  supplier_code VARCHAR(100),
+  invoice_number VARCHAR(100),
+  vehicle_number VARCHAR(50),
+
+  CONSTRAINT fk_outward_inward FOREIGN KEY (gatein_number)
+    REFERENCES inwards(id)
+    ON DELETE RESTRICT
+    ON UPDATE CASCADE
+) ENGINE=InnoDB;

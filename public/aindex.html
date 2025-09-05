@@ -1,13 +1,9 @@
-
-
-
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Inward App</title>
+  <title>Inward-Outward App</title>
   <link rel="stylesheet" href="bstyle.css" />
 </head>
 <body>
@@ -43,6 +39,7 @@
   <div id="dashboardPage" class="page hidden">
     <h2>Dashboard</h2>
     <button onclick="showPage('inwardListPage'); loadInwards()">Inward</button>
+    <button onclick="showPage('outwardListPage'); loadOutwards()">Outward</button>
     <button onclick="logout()">Logout</button>
   </div>
 
@@ -60,18 +57,16 @@
       </span>
     </div>
 
+    <!-- Filters -->
+    <div class="filter-container">
+      <input type="text" id="filterGateIn" placeholder="GateIn Number">
+      <input type="text" id="filterSupplier" placeholder="Supplier Name">
+      <input type="date" id="filterDate">
+      <button onclick="applyFilters()">Search</button>
+      <button onclick="resetFilters()">Reset</button>
+    </div>
 
-      <!-- 🔎 Filters -->
-  <div class="filter-container">
-    <input type="text" id="filterGateIn" placeholder="GateIn Number">
-    <input type="text" id="filterSupplier" placeholder="Supplier Name">
-    <input type="date" id="filterDate">
-    <button onclick="applyFilters()">Search</button>
-    <button onclick="resetFilters()">Reset</button>
-  </div>
-
-  <!-- No Data Message -->
- <p id="noDataMessage" style="display:none; color:red; font-weight:bold;"></p>
+    <p id="noDataMessage" style="display:none; color:red; font-weight:bold;"></p>
 
     <table id="inwardTable">
       <thead>
@@ -89,74 +84,77 @@
 
   <!-- New Inward Page -->
   <div id="newInwardPage" class="page page-larger hidden">
-    <h2>New Inward</h2>
+    <h2>Inward Entry</h2>
+    <form id="inwardForm">
+      <input type="hidden" id="editId" />
 
-    <div class="form-row">
-      <div class="form-group">
-        <label>GateIn No</label>
-        <input id="gateinNumber" readonly />
+      <div class="form-row">
+        <div class="form-group">
+          <label for="gateinNumber">GateIn Number</label>
+          <input type="text" id="gateinNumber" required readonly />
+        </div>
+        <div class="form-group">
+          <label for="entryDate">Entry Date</label>
+          <input type="date" id="entryDate" required />
+        </div>
+        <div class="form-group">
+          <label for="vehicleNumber">Vehicle Number</label>
+          <input type="text" id="vehicleNumber" required />
+        </div>
+        <div class="form-group">
+          <label for="vehicleTime">Vehicle In Time</label>
+          <input type="time" id="vehicleTime" required />
+        </div>
       </div>
-      <div class="form-group">
-        <label>Entry Date</label>
-        <input id="entryDate" readonly />
-      </div>
-    </div>
-    <div class="form-row">
-      <div class="form-group">
-        <label>Supplier Name</label>
-        <input id="supplierName" />
-      </div>
-      <div class="form-group">
-        <label>Supplier Code</label>
-        <input id="supplierCode" />
-      </div>
-      <div class="form-group">
-        <label>Purchase Order No</label>
-        <input id="purchaseOrder" />
-      </div>
-    </div>
 
-    <div class="form-row">
-      <div class="form-group">
-        <label>PO Type</label>
-        <input id="poType" />
+      <div class="form-row">
+        <div class="form-group">
+          <label for="supplierName">Supplier Name</label>
+          <input type="text" id="supplierName" required />
+        </div>
+        <div class="form-group">
+          <label for="supplierCode">Supplier Code</label>
+          <input type="text" id="supplierCode" />
+        </div>
       </div>
-      <div class="form-group">
-        <label>Invoice No</label>
-        <input id="invoiceNumber" />
-      </div>
-      <div class="form-group">
-        <label>Invoice Date</label>
-        <input id="invoiceDate" type="date" />
-      </div>
-    </div>
 
-    <div class="form-row">
-      <div class="form-group">
-        <label>Vehicle Number</label>
-        <input id="vehicleNumber" />
+      <div class="form-row">
+        <div class="form-group">
+          <label for="purchaseOrder">Purchase Order</label>
+          <input type="text" id="purchaseOrder" />
+        </div>
+        <div class="form-group">
+          <label for="poType">PO Type</label>
+          <input type="text" id="poType" />
+        </div>
       </div>
-      <div class="form-group">
-        <label>Vehicle In Time</label>
-        <input id="vehicleTime" type="time" />
-      </div>
-    </div>
 
-    <div class="form-row">
-      <div class="form-group">
-        <label>Entered By</label>
-        <input id="enteredBy" />
+      <div class="form-row">
+        <div class="form-group">
+          <label for="invoiceNumber">Invoice Number</label>
+          <input type="text" id="invoiceNumber" />
+        </div>
+        <div class="form-group">
+          <label for="invoiceDate">Invoice Date</label>
+          <input type="date" id="invoiceDate" />
+        </div>
       </div>
-      <div class="form-group">
-        <label>Remarks</label>
-        <input id="remarks" />
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="enteredBy">Entered By</label>
+          <input type="text" id="enteredBy" />
+        </div>
+        <div class="form-group">
+          <label for="remarks">Remarks</label>
+          <textarea id="remarks"></textarea>
+        </div>
       </div>
-    </div>
 
-    <input type="hidden" id="editId" />
-
-    <button onclick="saveInwardOrUpdateInwards()">Save</button>
-    <button onclick="showPage('inwardListPage')">Back</button>
+      <button type="button" onclick="saveInwardOrUpdateInwards()">Save</button>
+      <button type="reset">Reset</button>
+      <button type="button" onclick="showPage('inwardListPage')">Back</button>
+    </form>
   </div>
 
   <!-- View Inward Page -->
@@ -167,6 +165,121 @@
     <button onclick="showPage('inwardListPage')">Back</button>
   </div>
 
+  <!-- Outward List Page -->
+  <div id="outwardListPage" class="page page-large hidden">
+    <h2>Outward List</h2>
+
+    <div class="clickable-box" onclick="showNewOutwardForm()">
+      New Outward
+      <span class="arrow">
+        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M6 12H18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          <path d="M12 6L18 12L12 18" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </span>
+    </div>
+
+    <div class="filter-container">
+      <input type="text" id="filterOutwardNumber" placeholder="Outward Number">
+      <input type="text" id="filterSupplierOut" placeholder="Supplier Name">
+      <input type="date" id="filterDateOut">
+      <button onclick="applyOutwardFilters()">Search</button>
+      <button onclick="resetOutwardFilters()">Reset</button>
+    </div>
+
+    <p id="noOutwardDataMessage" style="display:none; color:red; font-weight:bold;"></p>
+
+    <table id="outwardTable">
+      <thead>
+        <tr>
+          <th>Outward Num</th>
+          <th>Supplier</th>
+          <th>Outward Date</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+    <button onclick="showPage('dashboardPage')">Back</button>
+  </div>
+
+  <!-- New Outward Page -->
+  <div id="newOutwardPage" class="page page-larger hidden">
+    <h2>Outward Entry</h2>
+
+    <form id="outwardForm" onsubmit="event.preventDefault(); saveOutwardOrUpdate();">
+      <input type="hidden" id="outwardEditId" />
+      <input type="hidden" id="inward_id" />
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="outward_number">Outward Number</label>
+          <input type="text" id="outward_number" name="outward_number" required>
+        </div>
+        <div class="form-group">
+          <label for="outward_date">Outward Date</label>
+          <input type="date" id="outward_date" name="outward_date" required>
+        </div>
+        <div class="form-group">
+          <label for="outward_time">Outward Time</label>
+          <input type="text" id="outward_time" name="outward_time" required>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="gatein_number">GateIn Number (Inward Link)</label>
+          <input type="number" id="gatein_number" name="gatein_number" required>
+        </div>
+        <div class="form-group">
+          <label for="remarks_outward">Remarks</label>
+          <input type="text" id="remarks_outward" name="remarks_outward">
+        </div>
+        <div class="form-group">
+  <label for="entered_by">Entered By</label>
+  <input type="text" id="entered_by" name="entered_by">
+</div>
+</div>
+
+
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="supplier_name">Supplier Name</label>
+          <input type="text" id="supplier_name" name="supplier_name" readonly>
+        </div>
+        <div class="form-group">
+          <label for="supplier_code">Supplier Code</label>
+          <input type="text" id="supplier_code" name="supplier_code" readonly>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="invoice_number">Invoice Number</label>
+          <input type="text" id="invoice_number" name="invoice_number" readonly>
+        </div>
+        <div class="form-group">
+          <label for="vehicle_number">Vehicle Number</label>
+          <input type="text" id="vehicle_number" name="vehicle_number" readonly>
+        </div>
+      </div>
+
+      <button type="submit">Save Outward</button>
+      <button type="reset">Reset</button>
+      <button type="button" onclick="showPage('outwardListPage')">Back</button>
+    </form>
+  </div>
+
+  <!-- View Outward Page -->
+  <div id="viewOutwardPage" class="page hidden">
+    <h2>View Outward</h2>
+    <ul id="outwardDetails"></ul>
+    <a id="pdfOutwardDownload" target="_blank" href="#">Download PDF</a>
+    <button onclick="showPage('outwardListPage')">Back</button>
+  </div> 
+
   <script src="cscript.js"></script>
+
 </body>
 </html>
